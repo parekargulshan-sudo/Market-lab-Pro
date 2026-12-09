@@ -1,0 +1,38 @@
+name: Build Market Lab Pro APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'android/**'
+      - '.github/workflows/android.yml'
+      - 'app.py'
+      - 'lab/**'
+      - 'sm/**'
+      - 'sx/**'
+      - 'web/**'
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Package original engine
+        run: |
+          mkdir -p android/app/src/main/assets
+          zip -qr android/app/src/main/assets/marketlab.zip app.py lab sm sx web LICENSE
+      - name: Build APK
+        working-directory: android
+        run: gradle :app:assembleDebug --stacktrace
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Market-Lab-Pro-v1.0-arm64
+          path: android/app/build/outputs/apk/debug/*.apk
