@@ -14,6 +14,11 @@ public class MainActivity extends Activity {
     static final AtomicBoolean started = new AtomicBoolean(false);
     static final AtomicBoolean preparing = new AtomicBoolean(false);
     WebView web;
+    int pageZoom = 100;
+    void applyZoom(int value) {
+        pageZoom = Math.max(50, Math.min(200, value));
+        web.evaluateJavascript("document.documentElement.style.zoom = "+(pageZoom / 100.0)+";", null);
+    }
     TextView status;
     final String url = "http://127.0.0.1:8810/";
     @Override public void onCreate(Bundle b) {
@@ -26,11 +31,24 @@ public class MainActivity extends Activity {
         Button refresh = new Button(this); refresh.setText("Dashboard"); buttons.addView(refresh);
         Button history = new Button(this); history.setText("Download history"); buttons.addView(history);
         layout.addView(buttons);
+        LinearLayout zoom = new LinearLayout(this);
+        for (String label : new String[]{"−", "100%", "+"}) {
+            Button bZoom = new Button(this); bZoom.setText(label);
+            zoom.addView(bZoom, new LinearLayout.LayoutParams(0,-2,1));
+            bZoom.setOnClickListener(v -> applyZoom(label.equals("−") ? pageZoom-10 : label.equals("+") ? pageZoom+10 : 100));
+        }
+        layout.addView(zoom);
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setAllowFileAccess(false);
-        web.setWebViewClient(new WebViewClient());
+        web.getSettings().setSupportZoom(true);
+        web.getSettings().setBuiltInZoomControls(true);
+        web.getSettings().setDisplayZoomControls(false);
+        web.getSettings().setUseWideViewPort(true);
+        web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView view, String url) { super.onPageFinished(view,url); applyZoom(pageZoom); }
+        });
         layout.addView(web,new LinearLayout.LayoutParams(-1,0,1));
         setContentView(layout);
         refresh.setOnClickListener(v -> waitForServer());
